@@ -1,10 +1,10 @@
 {
-  "version": "0.1.0",
+  "version": "0.1.1",
   "date": "2026-12-01",
-  "file": "AutoSupers-0.1.0-update.zip",
-  "sha256": "096307c1fc15dfaea2db20fde70a1d9de9111e0f893c0cff8bfddabe9170672a",
+  "file": "AutoSupers-0.1.1-update.zip",
+  "sha256": "330248597876c3fd8b62b118efa162b92ca1aa45b08dc2a24272016ec93ba8bc",
   "notes": [
-    "Rilis pertama AutoSupers",
-    "Supers otomatis sesuai Suppers Rulebook, langsung ke timeline Premiere"
+    "Bisa dipakai di laptop mana pun: file media dicari ulang kalau project dibuat di komputer lain",
+    "File audio yang hilang dilewati dan disebut di Review, tidak menghentikan proses"
   ]
 }

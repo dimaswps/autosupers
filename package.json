@@ -1,6 +1,6 @@
 {
   "name": "autosupers",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "description": "Supers otomatis sesuai Suppers Rulebook Cretivox untuk Premiere Pro",
   "main": "core/index.js",
