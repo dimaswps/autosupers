@@ -109,30 +109,74 @@ function as_freeVideoTrack(seq, a, b) {
 
 function as_snap(sec, fps) { return Math.round(sec * fps) / fps; }
 
-// Set the text of a MOGRT clip: Premiere-made templates hold a JSON blob
-// with textEditValue, After Effects ones take the plain string.
-function as_setMgtText(item, text) {
-  var comp = item.getMGTComponent();
-  if (!comp) return false;
+// Set the text of a MOGRT clip and read it back to be sure it took.
+// Premiere-made templates hold a JSON blob: textEditValue plus per-run style
+// arrays whose lengths (fontTextRunLength) describe the OLD text; if those
+// are left alone Premiere ignores the new text. All runs collapse to the
+// first one's style, covering the whole new text. After Effects templates
+// take the plain string.
+// Returns '' on success, or a short diagnosis.
+function as_mgtTextProps(comp) {
+  var json = [], plain = [];
   for (var i = 0; i < comp.properties.numItems; i++) {
-    var prop = comp.properties[i];
-    var v;
+    var prop = comp.properties[i], v;
     try { v = prop.getValue(); } catch (e) { continue; }
     if (typeof v !== 'string') continue;
-    if (v.indexOf('textEditValue') >= 0) {
-      var obj = eval('(' + v + ')');
-      obj.textEditValue = text;
-      var parts = [];
-      for (var k in obj) {
-        if (!obj.hasOwnProperty(k)) continue;
-        parts.push(as_q(k) + ':' + as_ser(obj[k]));
-      }
-      prop.setValue('{' + parts.join(',') + '}', true);
-      return true;
-    }
-    if (i === 0 || /text|teks|supers/i.test(prop.displayName)) { prop.setValue(text, true); return true; }
+    if (v.indexOf('textEditValue') >= 0) json.push(prop);
+    else if (!/^\s*[\[{]/.test(v)) plain.push(prop);
   }
-  return false;
+  return { json: json, plain: plain };
+}
+function as_textOf(prop) {
+  var v = prop.getValue();
+  if (typeof v === 'string' && v.indexOf('textEditValue') >= 0) {
+    try { return eval('(' + v + ')').textEditValue; } catch (e) { return null; }
+  }
+  return v;
+}
+function as_same(a, b) { return String(a).replace(/[\r\n]+/g, '\n') === String(b).replace(/[\r\n]+/g, '\n'); }
+
+function as_setMgtText(item, text) {
+  var comp = item.getMGTComponent();
+  if (!comp) return 'Klip ini bukan MOGRT (getMGTComponent kosong).';
+  var props = as_mgtTextProps(comp);
+  if (props.json.length) {
+    var prop = props.json[0];
+    var obj = eval('(' + prop.getValue() + ')');
+    obj.textEditValue = text;
+    for (var k in obj) {
+      if (!obj.hasOwnProperty(k)) continue;
+      if (k === 'fontTextRunLength') obj[k] = [text.length];
+      else if (obj[k] instanceof Array && obj[k].length > 1 && /^font/.test(k)) obj[k] = [obj[k][0]];
+    }
+    prop.setValue(as_ser(obj), true);
+    if (as_same(as_textOf(prop), text)) return '';
+    // Some versions want only the text keys.
+    prop.setValue(as_ser({ textEditValue: text, fontTextRunLength: [text.length] }), true);
+    if (as_same(as_textOf(prop), text)) return '';
+    return 'Kolom "' + prop.displayName + '" menolak teks baru. Isi: ' + String(prop.getValue()).slice(0, 220);
+  }
+  if (props.plain.length) {
+    var p = props.plain[0];
+    p.setValue(text, true);
+    if (as_same(as_textOf(p), text)) return '';
+    return 'Kolom "' + p.displayName + '" menolak teks baru.';
+  }
+  var names = [];
+  for (var i = 0; i < comp.properties.numItems; i++) names.push(comp.properties[i].displayName);
+  return 'Template tidak punya kolom teks yang bisa diedit. Kolom yang ada: ' + (names.join(', ') || '(tidak ada)') +
+    '. Saat membuat MOGRT, pastikan teksnya masih layer teks (bukan di-render jadi gambar).';
+}
+
+// The TrackItem importMGT returns is sometimes not editable yet; the same
+// clip fetched again from the track is.
+function as_clipAt(track, startSec) {
+  var best = null, bestD = 1e9;
+  for (var i = 0; i < track.clips.numItems; i++) {
+    var d = Math.abs(track.clips[i].start.seconds - startSec);
+    if (d < bestD) { bestD = d; best = track.clips[i]; }
+  }
+  return bestD < 0.02 ? best : null;
 }
 function as_ser(v) {
   if (v === null || v === undefined) return 'null';
@@ -156,7 +200,7 @@ function autosupers_insertMogrt(planPath) {
   var track = as_freeVideoTrack(seq, first, last);
   if (track < 0) return 'ERR:Tidak bisa menambah video track baru.';
   var aTrack = seq.audioTracks.numTracks - 1;
-  var done = 0, textFail = 0;
+  var done = 0, textFail = 0, diag = '';
   for (var i = 0; i < plan.supers.length; i++) {
     var s = plan.supers[i];
     var mg = s.director && plan.mogrtDirector && new File(plan.mogrtDirector).exists ? plan.mogrtDirector : plan.mogrt;
@@ -164,12 +208,19 @@ function autosupers_insertMogrt(planPath) {
     if (b <= a) b = a + 1 / fps;
     var item = seq.importMGT(mg, String(Math.round(a * TICKS)), track, aTrack);
     if (!item) continue;
+    seq = as_seq();
+    var clip = as_clipAt(seq.videoTracks[track], a) || item;
+    var problem = '';
+    try { problem = as_setMgtText(clip, s.text.replace(/\n/g, '\r')); } catch (e) { problem = 'Error: ' + e.message; }
+    if (problem && clip !== item) {
+      try { problem = as_setMgtText(item, s.text.replace(/\n/g, '\r')); } catch (e2) { /* keep first diagnosis */ }
+    }
     var t = new Time(); t.seconds = b;
-    item.end = t;
-    if (!as_setMgtText(item, s.text.replace(/\n/g, '\r'))) textFail++;
+    clip.end = t;
+    if (problem) { textFail++; if (!diag) diag = problem; }
     done++;
   }
-  return 'OK:{"inserted":' + done + ',"track":' + (track + 1) + ',"textFail":' + textFail + '}';
+  return 'OK:{"inserted":' + done + ',"track":' + (track + 1) + ',"textFail":' + textFail + ',"diag":' + as_q(diag) + '}';
 }
 
 // Caption mode: one SRT per caption track (talent, director).

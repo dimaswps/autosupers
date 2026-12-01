@@ -317,7 +317,8 @@
       fs.writeFileSync(file, JSON.stringify(plan));
       job = hostJson('autosupers_insertMogrt(' + jsStr(file) + ')').then(function (r) {
         var msg = r.inserted + ' supers masuk ke V' + r.track;
-        if (r.textFail) showError(r.textFail + ' supers masuk tanpa teks: template tidak punya kolom teks yang bisa diisi. Cek template MOGRT-nya.');
+        if (r.textFail) showError(r.textFail + ' dari ' + r.inserted + ' supers teksnya tidak berganti. ' + (r.diag || '') +
+          ' Kirim pesan ini ke Head Video Editor kalau masih terjadi.');
         toast(msg, 'ok');
       });
     } else {
