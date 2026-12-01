@@ -1,10 +1,10 @@
 {
-  "version": "0.1.1",
+  "version": "0.1.2",
   "date": "2026-12-01",
-  "file": "AutoSupers-0.1.1-update.zip",
-  "sha256": "330248597876c3fd8b62b118efa162b92ca1aa45b08dc2a24272016ec93ba8bc",
+  "file": "AutoSupers-0.1.2-update.zip",
+  "sha256": "367c0e489ceb14be4c52c89142060a5bdbec2810bd3feffd84f33acb7a52227d",
   "notes": [
-    "Bisa dipakai di laptop mana pun: file media dicari ulang kalau project dibuat di komputer lain",
-    "File audio yang hilang dilewati dan disebut di Review, tidak menghentikan proses"
+    "Perbaikan: teks di template MOGRT sekarang ikut berganti",
+    "Kalau template tetap menolak teks, panel menampilkan penyebabnya"
   ]
 }
