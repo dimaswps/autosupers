@@ -8,6 +8,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { spawn } = require('child_process');
+const { locateMedia } = require('./locate-media');
 
 const RATE = 16000;
 
@@ -34,8 +35,21 @@ function decode(ffmpeg, clip) {
 // sample 0 (audio before the first clip is skipped).
 async function buildTimelineWav(ffmpeg, clips, opts) {
   opts = opts || {};
-  const usable = clips.filter((c) => c.path && c.end > c.start);
-  if (!usable.length) throw new Error('Tidak ada klip audio di timeline.');
+  const withAudio = clips.filter((c) => c.path && c.end > c.start);
+  if (!withAudio.length) throw new Error('Tidak ada klip audio di timeline.');
+  // Media paths may come from another computer: find each file here.
+  const missing = [];
+  const usable = [];
+  for (const c of withAudio) {
+    const here = locateMedia(c.path, opts.projectPath);
+    if (here) usable.push(Object.assign({}, c, { path: here }));
+    else if (!missing.includes(c.path)) missing.push(c.path);
+  }
+  if (!usable.length) {
+    const names = missing.slice(0, 3).map((p) => path.basename(p.replace(/\\/g, '/'))).join(', ');
+    throw new Error(`File audio tidak ditemukan di komputer ini (${names}${missing.length > 3 ? ', …' : ''}). ` +
+      'Kalau klipnya offline di Premiere, relink dulu: klik kanan klip di Project → Link Media, lalu coba lagi.');
+  }
 
   const from = opts.rangeStart != null ? opts.rangeStart : Math.min.apply(null, usable.map((c) => c.start));
   const to = opts.rangeEnd != null ? opts.rangeEnd : Math.max.apply(null, usable.map((c) => c.end));
@@ -43,7 +57,8 @@ async function buildTimelineWav(ffmpeg, clips, opts) {
   if (total <= 0) throw new Error('Rentang timeline kosong.');
   const mix = new Float32Array(total);
 
-  let done = 0;
+  let done = 0, decoded = 0;
+  const failed = [];
   const queue = usable.slice();
   async function worker() {
     while (queue.length) {
@@ -52,7 +67,13 @@ async function buildTimelineWav(ffmpeg, clips, opts) {
       const start = Math.max(c0.start, from), end = Math.min(c0.end, to);
       if (end <= start) { done++; continue; }
       const c = Object.assign({}, c0, { start, end, inPoint: (c0.inPoint || 0) + (start - c0.start) });
-      const pcm = await decode(ffmpeg, c);
+      let pcm;
+      try { pcm = await decode(ffmpeg, c); } catch (e) {
+        if (!missing.includes(c0.path)) missing.push(c0.path);
+        failed.push(e.message);
+        done++; continue;
+      }
+      decoded++;
       const gain = c.gain != null ? c.gain : 1;
       const at = Math.round((c.start - from) * RATE);
       const n = Math.min(pcm.length >> 1, total - at);
@@ -62,6 +83,7 @@ async function buildTimelineWav(ffmpeg, clips, opts) {
     }
   }
   await Promise.all([worker(), worker(), worker()]);
+  if (!decoded) throw new Error(failed[0] || 'Audio timeline tidak bisa dibaca.');
 
   // Keep overlapping clips from clipping.
   let peak = 0;
@@ -80,7 +102,7 @@ async function buildTimelineWav(ffmpeg, clips, opts) {
   const dir = opts.tmpDir || fs.mkdtempSync(path.join(os.tmpdir(), 'autosupers-'));
   const file = path.join(dir, 'timeline.wav');
   fs.writeFileSync(file, buf);
-  return { file, dir, duration: total / RATE, offset: from };
+  return { file, dir, duration: total / RATE, offset: from, missing };
 }
 
 module.exports = { buildTimelineWav, RATE };

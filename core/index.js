@@ -75,7 +75,7 @@ async function run(clips, settings, ctx) {
 
   step('Membaca audio timeline', 0);
   const wav = await buildTimelineWav(t.ffmpeg, clips, {
-    rangeStart: ctx.rangeStart, rangeEnd: ctx.rangeEnd,
+    rangeStart: ctx.rangeStart, rangeEnd: ctx.rangeEnd, projectPath: ctx.projectPath,
     onProgress: (f) => step('Membaca audio timeline', f),
   });
   try {
@@ -88,7 +88,7 @@ async function run(clips, settings, ctx) {
     });
     step('Menyusun supers', 1);
     const supers = buildSupers(words, s);
-    return { supers, words, duration: wav.duration, offset: wav.offset };
+    return { supers, words, duration: wav.duration, offset: wav.offset, missing: wav.missing };
   } finally {
     try { fs.rmSync(wav.dir, { recursive: true, force: true }); } catch (e) { /* temp only */ }
   }

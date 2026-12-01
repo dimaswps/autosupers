@@ -74,10 +74,13 @@ function autosupers_audioClips(trackCsv) {
       var speed = 1;
       try { speed = c.getSpeed(); } catch (e) {}
       if (Math.abs(speed - 1) > 0.001) { speedWarn++; continue; }
-      out.push('{"path":' + as_q(path) + ',"start":' + c.start.seconds + ',"end":' + c.end.seconds + ',"inPoint":' + c.inPoint.seconds + '}');
+      var offline = false;
+      try { offline = pi.isOffline(); } catch (e) {}
+      out.push('{"path":' + as_q(path) + ',"start":' + c.start.seconds + ',"end":' + c.end.seconds + ',"inPoint":' + c.inPoint.seconds + ',"offline":' + (offline ? 'true' : 'false') + '}');
     }
   }
-  return 'OK:{"clips":[' + out.join(',') + '],"skippedSpeed":' + speedWarn + '}';
+  var proj = app.project && app.project.path ? new File(app.project.path).fsName : '';
+  return 'OK:{"clips":[' + out.join(',') + '],"skippedSpeed":' + speedWarn + ',"projectPath":' + as_q(proj) + '}';
 }
 
 function autosupers_seek(sec) {

@@ -200,7 +200,7 @@
     var engine = loadEngine();
     hostJson('autosupers_audioClips(' + jsStr(picked.join(',')) + ')').then(function (res) {
       if (!res.clips.length) throw new Error('Track yang dipilih tidak berisi klip audio.');
-      var ctx = { root: engineRoot(), onStep: progress };
+      var ctx = { root: engineRoot(), onStep: progress, projectPath: res.projectPath };
       var seq = state.seq;
       if ($('useInOut').checked && seq.outPoint > seq.inPoint) { ctx.rangeStart = seq.inPoint; ctx.rangeEnd = seq.outPoint; }
       state.skippedSpeed = res.skippedSpeed;
@@ -208,6 +208,7 @@
     }).then(function (out) {
       state.supers = out.supers;
       state.audioSec = out.duration;
+      state.missing = out.missing || [];
       if (!state.supers.length) throw new Error('Tidak ada dialog yang terdengar di track yang dipilih.');
       renderReview();
       $('tabReview').disabled = false;
@@ -242,6 +243,11 @@
     var dir = list.filter(function (s) { return s.director; }).length;
     var summary = list.length + ' supers' + (dir ? ', ' + dir + ' Director' : '') + '. Cek typo dan nama, tandai baris Director, lalu masukkan ke timeline.';
     if (state.skippedSpeed) summary += ' ' + state.skippedSpeed + ' klip dengan speed bukan 100% dilewati.';
+    if (state.missing && state.missing.length) {
+      summary += ' ' + state.missing.length + ' file audio tidak ditemukan di komputer ini dan dilewati (' +
+        state.missing.slice(0, 2).map(function (p) { return p.split(/[\\/]/).pop(); }).join(', ') + (state.missing.length > 2 ? ', …' : '') +
+        '). Relink di Premiere kalau dialognya ada di file itu.';
+    }
     $('reviewSummary').textContent = summary;
     $('reviewCount').textContent = list.length;
     $('reviewCount').hidden = !list.length;
