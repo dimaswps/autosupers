@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AutoSupers</title>
+  <link rel="stylesheet" href="panel.css">
+  <link rel="stylesheet" href="supers.css">
+</head>
+<body>
+  <div class="app">
+    <header class="top">
+      <div class="brand">
+        <div class="logo" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M5 8h14M5 13h9M5 18h11" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>
+        </div>
+        <div>
+          <h1>AutoSupers</h1>
+          <p class="sub">Supers otomatis · v<span id="appVersion">0.1.0</span></p>
+        </div>
+      </div>
+      <div class="top-actions">
+        <button id="updateBtn" class="icon-btn" type="button" aria-label="Cek update" title="Cek update">
+          <svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v4.5h-4.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span id="updateDot" class="dot-badge" hidden></span>
+        </button>
+        <button id="toggleSettings" class="icon-btn" type="button" aria-label="Pengaturan" aria-expanded="false" aria-controls="settings">
+          <svg viewBox="0 0 24 24"><path d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M19.4 13.5a7.6 7.6 0 0 0 0-3l2-1.6-2-3.4-2.4 1a7.8 7.8 0 0 0-2.6-1.5L14 2.5h-4l-.4 2.5A7.8 7.8 0 0 0 7 6.5l-2.4-1-2 3.4 2 1.6a7.6 7.6 0 0 0 0 3l-2 1.6 2 3.4 2.4-1a7.8 7.8 0 0 0 2.6 1.5l.4 2.5h4l.4-2.5a7.8 7.8 0 0 0 2.6-1.5l2.4 1 2-3.4Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+        </button>
+        <button id="toggleTheme" class="icon-btn" type="button" aria-label="Ganti tema terang/gelap">
+          <svg class="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          <svg class="moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+    <section id="updateBanner" class="card update" hidden>
+      <div class="update-head">
+        <span class="update-badge">Baru</span>
+        <strong id="updateTitle">Update tersedia</strong>
+      </div>
+      <ul id="updateNotes" class="update-notes"></ul>
+      <p id="updateStatus" class="update-status" aria-live="polite" hidden></p>
+      <div class="actions" id="updateActions">
+        <button id="updateNow" class="chip accent" type="button">Update sekarang</button>
+        <button id="updateLater" class="chip" type="button">Nanti</button>
+      </div>
+    </section>
+
+    <section id="settings" class="card settings" hidden>
+      <h2 class="set-title">Cara masuk ke timeline</h2>
+      <label>Mode
+        <select id="mode">
+          <option value="mogrt">Template MOGRT (style Cretivox)</option>
+          <option value="captions">Caption track Premiere</option>
+        </select>
+      </label>
+      <div id="mogrtFields" class="set-group">
+        <label>Template talent (putih)
+          <span class="pick"><input id="mogrt" type="text" placeholder="Pilih file .mogrt"><button class="chip" type="button" data-pick="mogrt">Pilih</button></span>
+        </label>
+        <label>Template Director (kuning)
+          <span class="pick"><input id="mogrtDirector" type="text" placeholder="Kosongkan = pakai template talent"><button class="chip" type="button" data-pick="mogrtDirector">Pilih</button></span>
+        </label>
+      </div>
+
+      <h2 class="set-title">Aturan supers</h2>
+      <label>Baris per supers
+        <select id="maxLines">
+          <option value="2">Maksimal 2 baris (guideline)</option>
+          <option value="1">1 baris (lebih cepat, gaya CapCut)</option>
+        </select>
+      </label>
+      <label>Ukuran teks (sama dengan Size di template) <input id="fontSize" type="number" min="20" max="200" step="1" value="70"></label>
+      <label>Lebar maksimal baris (% lebar frame) <input id="widthPct" type="number" min="40" max="100" step="1" value="82"></label>
+      <label class="check"><input id="censor" type="checkbox" checked> Sensor kata kasar</label>
+      <label class="check"><input id="numbers" type="checkbox" checked> Aturan penulisan angka</label>
+      <label class="check"><input id="pronouns" type="checkbox" checked> Seragamkan GUE / LO</label>
+      <label class="check"><input id="dropFinalPeriod" type="checkbox" checked> Hapus titik di akhir supers</label>
+
+      <h2 class="set-title">Kamus</h2>
+      <label>Satu per baris: <code>yang terdengar = yang benar</code>
+        <textarea id="dictionary" rows="5" placeholder="cretivox = Cretivox&#10;roma marigol = Roma Marie Gold"></textarea>
+      </label>
+      <label class="check"><input id="showTech" type="checkbox"> Tampilkan detail teknis</label>
+      <div class="version-row">
+        <span>Versi terpasang <strong id="settingsVersion">0.1.0</strong></span>
+      </div>
+    </section>
+
+    <div class="tabs" role="tablist">
+      <button id="tabStart" role="tab" aria-selected="true" aria-controls="panelStart" type="button">
+        <svg viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5Z" fill="currentColor"/></svg>
+        Mulai
+      </button>
+      <button id="tabReview" role="tab" aria-selected="false" aria-controls="panelReview" type="button" disabled>
+        <svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h13" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+        Review <span id="reviewCount" class="tab-count" hidden></span>
+      </button>
+    </div>
+
+    <main>
+      <section id="panelStart" role="tabpanel" class="panel">
+        <button id="refreshSeq" class="field" type="button" title="Muat ulang sequence aktif">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM4 9h16M9 9v10" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg>
+          <span id="seqName">Buka sequence di timeline…</span>
+        </button>
+        <div id="trackCard" class="card track-card" hidden>
+          <p class="card-label">Dialog diambil dari</p>
+          <div id="tracks" class="track-list"></div>
+          <label class="check range"><input id="useInOut" type="checkbox"> Hanya area In–Out</label>
+        </div>
+        <p id="startHint" class="empty">AutoSupers mendengarkan dialog di sequence yang sedang terbuka, menulis supers sesuai Suppers Rulebook, lalu memasukkannya ke track video kosong teratas. Kamu bisa cek dan edit dulu sebelum masuk timeline.</p>
+        <div id="setupCard" class="card setup" hidden>
+          <strong>Belum siap</strong>
+          <p id="setupText" class="hint"></p>
+        </div>
+      </section>
+
+      <section id="panelReview" role="tabpanel" class="panel" hidden>
+        <div class="review-head">
+          <p id="reviewSummary" class="hint"></p>
+          <p class="legend"><span class="swatch talent"></span>Talent <span class="swatch director"></span>Director, klik bulatan untuk ganti</p>
+        </div>
+        <ol id="supersList" class="supers-list"></ol>
+      </section>
+    </main>
+
+    <footer class="bottom">
+      <div id="error" class="error" role="alert" hidden></div>
+      <div id="progress" class="progress" hidden>
+        <div class="bar"><div id="barFill"></div></div>
+        <p id="status" class="status" aria-live="polite"></p>
+      </div>
+      <button id="run" class="primary" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14M5 13h9M5 18h11" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
+        <span id="runLabel">Buat supers</span>
+      </button>
+      <p class="credit">cr Penyunting Gambar</p>
+    </footer>
+  </div>
+
+  <script src="panel.js"></script>
+</body>
+</html>

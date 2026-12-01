@@ -1,0 +1,77 @@
+/* AutoSupers additions on top of the shared Penyunting Gambar panel style. */
+:root { --director: #ffcf00; --talent: #ffffff; }
+:root[data-theme="light"] { --director: #d9a800; --talent: #c9cede; }
+
+.set-title { margin: 6px 0 0; font-size: 11px; font-weight: 700; letter-spacing: 0.6px; text-transform: uppercase; color: var(--muted); }
+.set-title:first-child { margin-top: 0; }
+.set-group { display: grid; gap: 10px; }
+.pick { display: flex; gap: 6px; }
+.pick input { flex: 1; }
+textarea {
+  font: 12px/1.5 ui-monospace, Menlo, Consolas, monospace; color: var(--text);
+  background: var(--field); border: 1px solid var(--line); border-radius: var(--r-sm);
+  padding: 7px 10px; resize: vertical;
+}
+textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+code { font-size: 11px; padding: 1px 5px; border-radius: 5px; background: var(--surface-2); color: var(--text); }
+
+.tab-count { padding: 0 7px; border-radius: 999px; font-size: 11px; background: rgba(255, 255, 255, 0.22); }
+
+.track-card { display: grid; gap: 8px; padding: 12px 14px; }
+.card-label { margin: 0; font-size: 12px; color: var(--muted); }
+.track-list { display: flex; flex-wrap: wrap; gap: 6px; }
+.track-pill {
+  position: relative; display: inline-flex; align-items: center; gap: 6px;
+  padding: 5px 11px; border-radius: 999px;
+  border: 1px solid var(--line); background: var(--field);
+  font-size: 12px; font-weight: 600; color: var(--muted); cursor: pointer;
+}
+.track-pill input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.track-pill:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+.track-pill.on { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
+.track-pill .n { font-weight: 500; opacity: 0.75; }
+label.check.range { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text); }
+.setup { display: grid; gap: 4px; padding: 12px 14px; border-color: var(--warn); }
+
+/* Review list */
+.review-head { display: grid; gap: 4px; padding: 0 2px; }
+.legend { margin: 0; font-size: 11px; color: var(--muted); display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+.swatch { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-left: 4px; }
+.swatch.talent { background: var(--talent); box-shadow: 0 0 0 1px var(--line-strong); }
+.swatch.director { background: var(--director); }
+.supers-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.sp {
+  display: grid; grid-template-columns: auto 1fr auto; gap: 4px 10px; align-items: start;
+  padding: 9px 10px 9px 12px; border-radius: var(--r-md);
+  background: var(--surface); border: 1px solid var(--line);
+}
+.sp.director { border-left: 3px solid var(--director); }
+.sp.overflow { border-color: var(--warn); }
+.sp-who {
+  width: 18px; height: 18px; margin-top: 2px; border-radius: 50%; border: 0; padding: 0; cursor: pointer;
+  background: var(--talent); box-shadow: 0 0 0 1px var(--line-strong);
+}
+.sp.director .sp-who { background: var(--director); box-shadow: none; }
+.sp-body { display: grid; gap: 3px; min-width: 0; }
+.sp-time {
+  border: 0; padding: 0; background: none; cursor: pointer; justify-self: start;
+  font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums;
+}
+.sp-time:hover { color: var(--accent); }
+.sp-text {
+  font: italic 600 13px/1.35 "Acumin Pro", "Acumin Pro Semibold", "Segoe UI", -apple-system, system-ui, sans-serif;
+  text-transform: uppercase; color: var(--text);
+  padding: 3px 6px; margin-left: -6px; border-radius: 7px; border: 1px solid transparent;
+  white-space: pre-wrap; word-break: break-word; outline: none;
+}
+.sp-text:hover { border-color: var(--line); }
+.sp-text:focus { border-color: var(--accent); background: var(--field); }
+.sp-note { font-size: 11px; color: var(--warn); }
+.sp-note.info { color: var(--muted); }
+.sp-del {
+  width: 24px; height: 24px; border-radius: 7px; border: 0; padding: 0;
+  display: flex; align-items: center; justify-content: center;
+  background: transparent; color: var(--muted); cursor: pointer;
+}
+.sp-del:hover { background: var(--surface-2); color: var(--bad); }
+.sp-del svg { width: 14px; height: 14px; }
