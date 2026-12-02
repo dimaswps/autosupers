@@ -241,7 +241,7 @@
   function renderReview() {
     var list = state.supers;
     var dir = list.filter(function (s) { return s.director; }).length;
-    var summary = list.length + ' supers' + (dir ? ', ' + dir + ' Director' : '') + '. Cek typo dan nama, tandai baris Director, lalu masukkan ke timeline.';
+    var summary = list.length + ' supers' + (dir ? ', ' + dir + ' Director' : '') + '. Cek typo dan nama, tandai baris Director, lalu masukkan ke timeline. Shift+Enter untuk pindah baris.';
     if (state.skippedSpeed) summary += ' ' + state.skippedSpeed + ' klip dengan speed bukan 100% dilewati.';
     if (state.missing && state.missing.length) {
       summary += ' ' + state.missing.length + ' file audio tidak ditemukan di komputer ini dan dilewati (' +
@@ -283,14 +283,28 @@
     var el = ev.target;
     if (!el.classList || !el.classList.contains('sp-text')) return;
     var i = Number(el.closest('.sp').getAttribute('data-i')), sp = state.supers[i];
-    var raw = el.innerText.replace(/\s+/g, ' ').trim().toLocaleUpperCase('id-ID');
+    // Shift+Enter breaks (\n) are kept; otherwise the lines are re-laid automatically.
+    var raw = el.innerText.replace(/\r/g, '').split('\n').map(function (l) { return l.replace(/\s+/g, ' ').trim(); })
+      .filter(Boolean).join('\n').toLocaleUpperCase('id-ID');
     if (!raw) { state.supers.splice(i, 1); renderReview(); return; }
-    var lay = loadEngine().relayout(raw, engineSettings());
-    sp.lines = lay.lines; sp.text = lay.lines.join('\n'); sp.overflow = !lay.fits;
+    layOut(sp, raw);
+    renderReview();
+  }
+  function layOut(sp, text) {
+    var lay = loadEngine().relayout(text, engineSettings());
+    sp.lines = lay.lines; sp.text = lay.lines.join('\n'); sp.overflow = !lay.fits; sp.manual = !!lay.manual;
+  }
+  // Font size / line width / max lines changed: re-lay the supers in Review.
+  function relayoutAll() {
+    if (!state.supers.length || !loadEngine()) return;
+    state.supers.forEach(function (sp) { layOut(sp, sp.lines.join(sp.manual ? '\n' : ' ')); });
     renderReview();
   }
   function onTextKey(ev) {
-    if (ev.target.classList && ev.target.classList.contains('sp-text') && ev.key === 'Enter') { ev.preventDefault(); ev.target.blur(); }
+    if (!(ev.target.classList && ev.target.classList.contains('sp-text')) || ev.key !== 'Enter') return;
+    ev.preventDefault();
+    if (ev.shiftKey) document.execCommand('insertLineBreak');
+    else ev.target.blur();
   }
 
   // --- Insert -------------------------------------------------------------
@@ -430,6 +444,7 @@
       saveSettings();
     });
     FIELDS.forEach(function (id) { $(id).addEventListener('change', function () { syncMode(); saveSettings(); }); });
+    ['fontSize', 'widthPct', 'maxLines'].forEach(function (id) { $(id).addEventListener('change', relayoutAll); });
     $('showTech').addEventListener('change', function () { if (state.supers.length) renderReview(); });
     document.querySelectorAll('[data-pick]').forEach(function (b) {
       b.addEventListener('click', function () { pickFile(b.getAttribute('data-pick')); });

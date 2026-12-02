@@ -150,8 +150,15 @@ function segment(words, opts) {
 }
 
 // Re-lay a supers after the editor changes its text in the review list.
+// A "\n" in `text` is a line break the editor typed (Shift+Enter): those
+// lines are kept as they are and only checked against the limits.
 function relayout(text, opts) {
   opts = Object.assign({ maxEm: 12.5, maxLines: 2 }, opts || {});
+  const manual = String(text).split('\n').map((l) => l.trim().replace(/\s+/g, ' ')).filter(Boolean);
+  if (manual.length > 1) {
+    const fits = manual.length <= opts.maxLines && manual.every((l) => textWidth(l) <= opts.maxEm);
+    return { lines: manual, fits, manual: true };
+  }
   const words = text.trim().split(/\s+/).filter(Boolean).map((t) => ({ text: t, clauseEnd: /[,;:]$/.test(t), sentenceEnd: /[.!?]$/.test(t) }));
   if (!words.length) return { lines: [], fits: true };
   const l = layout(words, opts.maxEm, opts.maxLines);

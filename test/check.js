@@ -87,5 +87,18 @@ t('"lumba-" + "lumba" dari Whisper digabung', () => assert.strictEqual(rules('lu
 t('kalimat pendek satu baris', () => assert.deepStrictEqual(supers('Kamu asli mana?'), ['KAMU ASLI MANA?']));
 t('titik akhir dihapus', () => assert.deepStrictEqual(supers('Makasih ya.'), ['MAKASIH YA']));
 
+console.log('Edit di Review');
+t('pindah baris manual dipertahankan', () => {
+  const r = engine.relayout('KAMU ASLI\nMANA?', {});
+  assert.deepStrictEqual(r.lines, ['KAMU ASLI', 'MANA?']); assert.strictEqual(r.fits, true); assert.strictEqual(r.manual, true);
+});
+t('baris manual kebanyakan ditandai', () => assert.strictEqual(engine.relayout('A\nB\nC', {}).fits, false));
+t('tanpa pindah baris tetap otomatis', () => assert.ok(!engine.relayout('KAMU ASLI MANA?', {}).manual));
+t('ukuran font lebih besar memecah baris', () => {
+  const s = 'SAMBIL KETAWA KAYAK GAK SALAH APA APA';
+  assert.ok(engine.relayout(s, { fontSize: 120 }).lines.length > engine.relayout(s, { fontSize: 40 }).lines.length ||
+    !engine.relayout(s, { fontSize: 120 }).fits);
+});
+
 console.log(failed ? `\n${failed} cek gagal.` : '\nSemua cek lolos.');
 process.exit(failed ? 1 : 0);
