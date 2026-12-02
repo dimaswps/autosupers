@@ -500,7 +500,9 @@
       var problem = setupCheck();
       $('setupCard').hidden = !problem;
       $('setupText').textContent = problem;
-      refreshSeq();
+      // Premiere keeps the host.jsx it loaded at startup, also after an
+      // in-panel update reloads this page: load the installed one again.
+      evalHost('$.evalFile(new File(' + jsStr(extensionRoot() + '/jsx/host.jsx') + '));"ok"').then(refreshSeq);
     } else {
       demo();
     }
