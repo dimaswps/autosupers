@@ -1,10 +1,10 @@
 {
-  "version": "0.1.3",
+  "version": "0.1.4",
   "date": "2026-12-02",
-  "file": "AutoSupers-0.1.3-update.zip",
-  "sha256": "a7459f5536835d9acb22d1b8d12ccecf15aa6754c8d4b9595fdcc87c0b56afb9",
+  "file": "AutoSupers-0.1.4-update.zip",
+  "sha256": "64101db38fbd1059a7513cfb32f9e622c550bb0f23974e12cdc49bc6e351ea8b",
   "notes": [
-    "Review: Shift+Enter untuk pindah baris, baris manual tidak diubah lagi",
-    "Ukuran teks, lebar baris, dan baris per supers langsung mengatur ulang supers di Review"
+    "Supers satu kata (misal \"NAH,\") digabung ke supers sebelahnya",
+    "Edit supers di Review setelah masuk timeline: klik \"Perbarui di timeline\" untuk ganti teks klip itu saja"
   ]
 }
