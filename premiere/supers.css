@@ -68,6 +68,12 @@ label.check.range { display: flex; align-items: center; gap: 8px; font-size: 12p
 .sp-text:focus { border-color: var(--accent); background: var(--field); }
 .sp-note { font-size: 11px; color: var(--warn); }
 .sp-note.info { color: var(--muted); }
+.sp-push {
+  justify-self: start; margin-top: 2px; padding: 3px 9px; border-radius: 7px; border: 0; cursor: pointer;
+  font-size: 11px; font-weight: 600; background: var(--accent-soft); color: var(--accent);
+}
+.sp-push:hover { background: var(--accent); color: var(--accent-text); }
+.sp-push:disabled { opacity: 0.5; cursor: default; }
 .sp-del {
   width: 24px; height: 24px; border-radius: 7px; border: 0; padding: 0;
   display: flex; align-items: center; justify-content: center;

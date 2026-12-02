@@ -87,6 +87,22 @@ t('"lumba-" + "lumba" dari Whisper digabung', () => assert.strictEqual(rules('lu
 t('kalimat pendek satu baris', () => assert.deepStrictEqual(supers('Kamu asli mana?'), ['KAMU ASLI MANA?']));
 t('titik akhir dihapus', () => assert.deepStrictEqual(supers('Makasih ya.'), ['MAKASIH YA']));
 
+console.log('Satu kata tidak berdiri sendiri');
+// Words with explicit timing: "|0.9" = a pause of 0.9 s before the next word.
+function Wt(spec) {
+  let t = 0; const out = [];
+  for (const tok of spec.split(' ')) {
+    if (tok[0] === '|') { t += Number(tok.slice(1)); continue; }
+    out.push({ text: tok, start: t, end: t + 0.28 }); t += 0.3;
+  }
+  return out;
+}
+const lone = (s) => engine.buildSupers(Wt(s), {}).filter((x) => x.lines.join(' ').split(' ').length === 1).map((x) => x.lines[0]);
+t('"NAH," ikut supers berikutnya', () => assert.deepStrictEqual(lone('Nah, varian yang pertama ada chicken yuzu, dry ramen dengan topping pop spark'), []));
+t('"NAH," + jeda 1 detik tetap digabung', () => assert.deepStrictEqual(lone('Nah, |1 varian yang pertama ada chicken yuzu.'), []));
+t('kata terakhir + jeda digabung ke belakang', () => assert.deepStrictEqual(lone('terus kita makan bareng di sana |1 enak.'), []));
+t('jeda panjang (3 detik) boleh sendiri', () => assert.deepStrictEqual(lone('oke. |3 jadi gini ceritanya ya'), ['OKE']));
+
 console.log('Edit di Review');
 t('pindah baris manual dipertahankan', () => {
   const r = engine.relayout('KAMU ASLI\nMANA?', {});

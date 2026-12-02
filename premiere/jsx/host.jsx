@@ -223,6 +223,46 @@ function autosupers_insertMogrt(planPath) {
   return 'OK:{"inserted":' + done + ',"track":' + (track + 1) + ',"textFail":' + textFail + ',"diag":' + as_q(diag) + '}';
 }
 
+// Current text of a MOGRT clip, or null when it has no editable text.
+function as_mgtText(clip) {
+  var comp = clip.getMGTComponent ? clip.getMGTComponent() : null;
+  if (!comp) return null;
+  var props = as_mgtTextProps(comp);
+  // No chained ?: (ExtendScript parses it wrongly).
+  if (props.json.length) return as_textOf(props.json[0]);
+  if (props.plain.length) return as_textOf(props.plain[0]);
+  return null;
+}
+
+// One supers edited in Review after it was placed: change the text of that
+// clip only. Found by its current text (oldText) nearest to `start`; when the
+// text was changed by hand in Premiere, by a clip starting at `start`.
+// file: { start, oldText, text }
+function autosupers_updateMogrt(path) {
+  var seq = as_seq();
+  if (!seq) return 'ERR:Buka sequence dulu di timeline.';
+  var job = as_readJson(path);
+  if (!job) return 'ERR:Data supers tidak terbaca.';
+  var oldText = job.oldText.replace(/\n/g, '\r'), half = 0.5 / as_fps(seq);
+  var byText = null, byTextD = 1e9, byTime = null;
+  for (var t = 0; t < seq.videoTracks.numTracks; t++) {
+    var tr = seq.videoTracks[t];
+    for (var i = 0; i < tr.clips.numItems; i++) {
+      var c = tr.clips[i], txt;
+      try { txt = as_mgtText(c); } catch (e) { txt = null; }
+      if (txt === null) continue;
+      var d = Math.abs(c.start.seconds - job.start);
+      if (as_same(txt, oldText) && d < byTextD) { byText = c; byTextD = d; }
+      if (d <= half && !byTime) byTime = c;
+    }
+  }
+  var clip = byText || byTime;
+  if (!clip) return 'ERR:Supers ini tidak ketemu di timeline (mungkin sudah dihapus atau digeser). Masukkan ulang atau edit langsung di Premiere.';
+  var problem = as_setMgtText(clip, job.text.replace(/\n/g, '\r'));
+  if (problem) return 'ERR:' + problem;
+  return 'OK:{"start":' + clip.start.seconds + '}';
+}
+
 // Caption mode: one SRT per caption track (talent, director).
 function autosupers_insertCaptions(planPath) {
   var seq = as_seq();

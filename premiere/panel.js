@@ -258,6 +258,7 @@
           '<button class="sp-time" type="button" data-act="seek" title="Lompat ke sini di timeline">' + fmtTime(sp.start) + '</button>' +
           '<div class="sp-text" contenteditable="true" spellcheck="false" data-act="text">' + esc(sp.lines.join('\n')) + '</div>' +
           noteFor(sp) +
+          (sp.dirty ? '<button class="sp-push" type="button" data-act="push" title="Ganti teks klip ini saja di timeline">Perbarui di timeline</button>' : '') +
         '</div>' +
         '<button class="sp-del" type="button" data-act="del" aria-label="Hapus supers ini" title="Hapus">' + ICON_DEL + '</button>' +
       '</li>';
@@ -272,6 +273,7 @@
     if (act === 'who') { sp.director = !sp.director; renderReview(); focusRow(i, '.sp-who'); }
     else if (act === 'del') { state.supers.splice(i, 1); renderReview(); updateRunButton(); }
     else if (act === 'seek') { evalHost('autosupers_seek(' + sp.start + ')'); }
+    else if (act === 'push') { updateOnTimeline(sp, btn); }
   }
   function focusRow(i, sel) {
     var el = document.querySelector('.sp[data-i="' + i + '"] ' + sel);
@@ -293,6 +295,20 @@
   function layOut(sp, text) {
     var lay = loadEngine().relayout(text, engineSettings());
     sp.lines = lay.lines; sp.text = lay.lines.join('\n'); sp.overflow = !lay.fits; sp.manual = !!lay.manual;
+    if (sp.placed != null) sp.dirty = sp.text !== sp.placed;
+  }
+
+  // Push one edited supers to its clip on the timeline (MOGRT mode).
+  function updateOnTimeline(sp, btn) {
+    var fs = nodeRequire('fs'), path = nodeRequire('path'), os = nodeRequire('os');
+    var file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'autosupers-')), 'update.json');
+    fs.writeFileSync(file, JSON.stringify({ start: sp.start, oldText: sp.placed, text: sp.text }));
+    if (btn) btn.disabled = true;
+    showError('');
+    hostJson('autosupers_updateMogrt(' + jsStr(file) + ')').then(function () {
+      sp.placed = sp.text; sp.dirty = false;
+      toast('Supers ' + fmtTime(sp.start) + ' diperbarui di timeline', 'ok');
+    }).catch(function (e) { showError(e.message); }).then(renderReview);
   }
   // Font size / line width / max lines changed: re-lay the supers in Review.
   function relayoutAll() {
@@ -331,6 +347,11 @@
       fs.writeFileSync(file, JSON.stringify(plan));
       job = hostJson('autosupers_insertMogrt(' + jsStr(file) + ')').then(function (r) {
         var msg = r.inserted + ' supers masuk ke V' + r.track;
+        // Remember what went in, so a later edit can update just that clip.
+        if (r.inserted) {
+          state.supers.forEach(function (s) { s.placed = s.lines.join('\n'); s.dirty = false; });
+          renderReview();
+        }
         if (r.textFail) showError(r.textFail + ' dari ' + r.inserted + ' supers teksnya tidak berganti. ' + (r.diag || '') +
           ' Kirim pesan ini ke Head Video Editor kalau masih terjadi.');
         toast(msg, 'ok');

@@ -87,13 +87,20 @@ function chunkWords(words, opts) {
   best[0] = 0;
   for (let i = 0; i < n; i++) {
     if (best[i] === Infinity) continue;
+    let gapAt = -1; // index (in ws) of the word before a long pause
     for (let j = i + 1; j <= n; j++) {
       const ws = words.slice(i, j);
-      // A long pause inside a supers is not allowed.
+      // A long pause inside a supers is not allowed, except to keep a lone
+      // word ("NAH," ... "VARIAN YANG PERTAMA") with its neighbour: the
+      // pause may only sit right after the first or before the last word.
       if (j - i > 1) {
-        const a = words[j - 2], b = words[j - 1];
-        if (b.start - a.end > opts.pauseSec) break;
+        const a = words[j - 2], b = words[j - 1], g = b.start - a.end;
+        if (g > opts.pauseSec) {
+          if (gapAt >= 0 || g > opts.bridgeSec) break;
+          gapAt = j - i - 2;
+        }
       }
+      if (gapAt > 0 && gapAt !== ws.length - 2) break;
       const dur = ws[ws.length - 1].end - ws[0].start;
       if (j - i > 1 && dur > opts.maxDurSec) break;
       const lines = layout(ws, opts.maxEm, opts.maxLines);
@@ -107,6 +114,8 @@ function chunkWords(words, opts) {
         if (ws[k].sentenceEnd) cost += (k === top - 1 && ws.length - 1 - k <= 4) ? 3.5 : 9;
       }
       if (dur < 0.7 && j < n) cost += 2;   // too quick to read
+      if (ws.length === 1 && n > 1) cost += opts.loneWordCost; // "NAH," on its own
+      if (gapAt >= 0) cost += 2;
       if (lines && lines.length === 2) cost += 0.5;
       if (lines && lines.penalty) cost += lines.penalty;
       if (cost + best[i] < best[j]) { best[j] = cost + best[i]; from[j] = i; }
@@ -120,7 +129,8 @@ function chunkWords(words, opts) {
 // opts: { maxEm (line width in em), maxLines (1|2), pauseSec, maxDurSec,
 //         minDurSec, holdSec }
 function segment(words, opts) {
-  opts = Object.assign({ maxEm: 12.5, maxLines: 2, pauseSec: 0.6, maxDurSec: 5, minDurSec: 0.6, holdSec: 0.35 }, opts || {});
+  opts = Object.assign({ maxEm: 12.5, maxLines: 2, pauseSec: 0.6, maxDurSec: 5, minDurSec: 0.6, holdSec: 0.35,
+    bridgeSec: 1.5, loneWordCost: 15 }, opts || {});
   const chunks = chunkWords(words, opts);
 
   // Timing.
